@@ -14,16 +14,17 @@ using Plots
 # PARÁMETROS
 # =============================================================================
 
-const Nx  = 256          # Puntos en x
+const n_vortices = 1
+const Nx  = 256*n_vortices          # Puntos en x
 const Ny  = 256          # Puntos en y
-const Lx  = 2π          # Longitud del dominio en x (periódico)
+const Lx  = 2π*n_vortices          # Longitud del dominio en x (periódico)
 const Ly  = 2π          # Longitud del dominio en y (periódico)
 const ν   = 1e-4        # Viscosidad cinemática (Re ~ 10^4)
 const U0  = 1.0          # Velocidad de cizallamiento
 const δ   = 0.1          # Espesor de la capa de mezcla
 const ε   = 0.01         # Amplitud de la perturbación inicial
 const dt  = 5e-4         # Paso temporal
-const T   = 20.0         # Tiempo total de simulación
+const T   = 25.0         # Tiempo total de simulación
 const Nt  = Int(T / dt)  # Número de pasos
 const n_save = 200       # Guardar cada n_save pasos
 const ouput_dir = "resultados/delta$(δ)_eps$(ε)_nu$(ν)_t$(T)"
@@ -66,7 +67,7 @@ mask = (abs.(KX) .<= 2/3 * kx_max) .& (abs.(KY) .<= 2/3 * ky_max)
 # Perfil de tangente hiperbólica + perturbación del modo más inestable
 # =============================================================================
 
-function condicion_inicial(x, y, U0, δ, ε, Lx)
+function condicion_inicial(x, y, U0, δ, ε, Lx, n_vortices)
     Nx = length(x)
     Ny = length(y)
     ω0 = zeros(Ny, Nx)
@@ -75,7 +76,7 @@ function condicion_inicial(x, y, U0, δ, ε, Lx)
             # Vorticidad base: -dU/dy = -U0/δ * sech²(y/δ)
             base = -U0 / δ * sech(y[j] / δ)^2
             # Perturbación: modo fundamental en x
-            perturb = ε * cos(2π * x[i] / Lx) * sech(y[j] / δ)^2
+            perturb = ε * cos(n_vortices*2π * x[i] / Lx) * sech(y[j] / δ)^2
             ω0[j, i] = base + perturb
         end
     end
@@ -180,7 +181,7 @@ function main()
     println("="^60)
 
     # Condición inicial
-    ω = condicion_inicial(x, y, U0, δ, ε, Lx)
+    ω = condicion_inicial(x, y, U0, δ, ε, Lx, n_vortices)
 
     # Planes FFTW (precompilados para máxima velocidad)
     plan_fwd = plan_fft(ω)
