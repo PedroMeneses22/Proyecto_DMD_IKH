@@ -27,7 +27,7 @@ const dt  = 5e-4         # Paso temporal
 const T   = 25.0         # Tiempo total de simulación
 const Nt  = Int(T / dt)  # Número de pasos
 const n_save = 200       # Guardar cada n_save pasos
-const ouput_dir = "resultados/delta$(δ)_eps$(ε)_nu$(ν)_t$(T)"
+const ouput_dir = "resultados/$(n_vortices)v_delta$(δ)_eps$(ε)_nu$(ν)_t$(T)"
 
 # Crear directorio
 mkpath(ouput_dir)
@@ -64,7 +64,8 @@ mask = (abs.(KX) .<= 2/3 * kx_max) .& (abs.(KY) .<= 2/3 * ky_max)
 
 # =============================================================================
 # CONDICIÓN INICIAL
-# Perfil de tangente hiperbólica + perturbación del modo más inestable
+# Perfil de tangente hiperbólica + perturbación con n_vortices ondas en el
+# dominio (k = 2π*n_vortices/Lx). Ojo: el modo más inestable es k* ≈ 0.45/δ.
 # =============================================================================
 
 function condicion_inicial(x, y, U0, δ, ε, Lx, n_vortices)
@@ -75,7 +76,7 @@ function condicion_inicial(x, y, U0, δ, ε, Lx, n_vortices)
         for i in 1:Nx
             # Vorticidad base: -dU/dy = -U0/δ * sech²(y/δ)
             base = -U0 / δ * sech(y[j] / δ)^2
-            # Perturbación: modo fundamental en x
+            # Perturbación: n_vortices longitudes de onda en x
             perturb = ε * cos(n_vortices*2π * x[i] / Lx) * sech(y[j] / δ)^2
             ω0[j, i] = base + perturb
         end
@@ -86,15 +87,15 @@ end
 # =============================================================================
 # DERIVADA TEMPORAL (lado derecho de ∂ω/∂t)
 # Ecuación de vorticidad: ∂ω/∂t = - u·∇ω + ν∇²ω
-# En espectral: û = ∂ψ/∂y, v̂ = -∂ψ/∂x, ψ̂ = -ω̂/K²
+# En espectral: û = ∂ψ/∂y, v̂ = -∂ψ/∂x, ψ̂ = ω̂/K²
 # =============================================================================
 
 function rhs!(dω, ω, KX, KY, K2_safe, K2, mask, ν, plan_fwd, plan_inv)
     # --- Espacio espectral ---
     ω_hat = plan_fwd * ω
 
-    # Función de corriente: ψ̂ = -ω̂ / K²
-    ψ_hat = -ω_hat ./ K2_safe
+    # Función de corriente: ∇²ψ = -ω  →  ψ̂ = ω̂ / K²
+    ψ_hat = ω_hat ./ K2_safe
 
     # Velocidades en espectral
     u_hat =  im .* KY .* ψ_hat
@@ -157,7 +158,7 @@ end
 
 function energia_cinetica(ω, K2, K2_safe, plan_fwd)
     ω_hat = plan_fwd * ω
-    ψ_hat = -ω_hat ./ K2_safe
+    ψ_hat = ω_hat ./ K2_safe
     return 0.5 * sum(K2 .*abs.(ψ_hat).^2) / length(ω)^2
 end
 
@@ -176,8 +177,8 @@ function main()
     println("  Grid:        $(Nx) × $(Ny)")
     println("  Re ~ $(Int(round(U0*Ly/ν)))")
     println("  dt = $dt,  T = $T,  pasos = $Nt")
-    println("  Espesor ϵ = $(ε)")
-    println("  Aplitud de la perturbación: δ = $(δ)")
+    println("  Espesor de la capa: δ = $(δ)")
+    println("  Amplitud de la perturbación: ε = $(ε)")
     println("="^60)
 
     # Condición inicial
@@ -279,8 +280,8 @@ function main()
     # --- Espectro de energía final ---
     ω_final = frames[end]
     ω_hat   = plan_fwd * ω_final
-    ψ_hat   = -ω_hat ./ K2_safe
-    E_hat   = 0.5 .* abs.(ψ_hat).^2
+    ψ_hat   = ω_hat ./ K2_safe
+    E_hat   = 0.5 .* K2 .* abs.(ψ_hat).^2 ./ length(ω_final)^2
 
     k_mag = sqrt.(K2)
     k_bins = range(0, stop=maximum(k_mag), length=60)
@@ -312,9 +313,9 @@ function main()
     println("  → espectro.png guardado")
 
     println("\n¡Listo! Archivos generados:")
-    println("  kh_delta$(δ)_eps$(ε).gif  — animación del campo de vorticidad")
-    println("  en_delta$(δ)_eps$(ε).png           — energía cinética vs tiempo")
-    println("  ens_delta$(δ)_eps$(ε).png         — enstrofía vs tiempo")
+    println("  kh_delta$(δ)_eps$(ε)_nu$(ν).gif  — animación del campo de vorticidad")
+    println("  en_delta$(δ)_eps$(ε)_nu$(ν).png           — energía cinética vs tiempo")
+    println("  ens_delta$(δ)_eps$(ε)_nu$(ν).png         — enstrofía vs tiempo")
     println("  espectro.png          — espectro de energía E(k)")
 end
 

@@ -69,16 +69,13 @@ using FFTW
 using Plots
 using DelimitedFiles
 using LinearAlgebra
-using Statistics
+using Printf
 ```
 
 Instalación:
 
-```julia
-using Pkg
-
-Pkg.add("FFTW")
-Pkg.add("Plots")
+```bash
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
 ```
 
 ---
@@ -88,7 +85,7 @@ Pkg.add("Plots")
 Ejecutar el archivo principal:
 
 ```bash
-julia kelvin_helmholtz.jl
+julia --project=. inestabilidad_kh.jl
 ```
 
 Los parámetros principales que pueden modificarse son:
@@ -97,7 +94,9 @@ Los parámetros principales que pueden modificarse son:
 - Paso temporal (`dt`)
 - Tiempo total de simulación (`T`)
 - Viscosidad cinemática (`ν`)
-- Amplitud de la perturbación inicial (`ϵ`)
+- Espesor de la capa de mezcla (`δ`)
+- Amplitud de la perturbación inicial (`ε`)
+- Número de vórtices (`n_vortices`)
 
 ---
 
@@ -110,7 +109,8 @@ El código permite analizar:
 - Evolución de la enstrofía.
 - Influencia de la viscosidad sobre la dinámica del flujo.
 - Aproximación al régimen invíscido para viscosidades pequeñas.
-- Con el archivo ```analisis_energia.jl``` en ```resultados\``` puedes visualizar una comparación entre la energía y/o la enstrofía en diferentes casos. 
+- Con el archivo ```analisis_energia.jl``` en `resultados/` puedes visualizar una comparación entre la energía y/o la enstrofía en diferentes casos (`julia --project=. resultados/analisis_energia.jl`).
+- `reconstruir_energia.jl`, en `resultados/`, recalcula $E(t)$ en los casos con $\delta=0.2$, que se simularon cuando la fórmula de la energía omitía el factor $K^2$. Usa $dE/dt=-2\nu Z'$, donde $Z'$ es la enstrofía sin el modo medio.
 
 ---
 
