@@ -82,13 +82,41 @@ julia --project=. -e 'using Pkg; Pkg.instantiate()'
 
 ## Ejecución
 
-Ejecutar el archivo principal:
-
 ```bash
-julia --project=. inestabilidad_kh.jl
+julia --project=. inestabilidad_kh.jl [caso] [carpeta_de_salida]
 ```
 
-Los parámetros principales que pueden modificarse son:
+Los casos están definidos en `CASOS`, dentro de `inestabilidad_kh.jl`:
+
+| Caso | Descripción |
+|---|---|
+| `base` | Un vórtice, δ=0.1, ν=1e-4 (es el que corre sin argumentos) |
+| `nu1e-2`, `nu1e-3`, `nu1e-4`, `nu1e-5` | Estudio de la viscosidad con δ=0.2 |
+| `2v` | Dos vórtices idénticos, sin fusión |
+| `fusion` | Dos vórtices que se fusionan |
+| `chorro` | Dos capas de cizalladura opuestas que interactúan |
+
+Si no se indica la carpeta, los resultados se guardan en `resultados/`, en una carpeta con los parámetros del caso.
+
+### Fusión de vórtices
+
+Si solo se perturba con `n_vortices` ondas, los vórtices son copias exactas y la simetría impide que se fusionen. El caso `fusion` agrega un **subarmónico** (una onda del doble de longitud, `ε_sub` y `φ_sub`) que los desplaza en sentidos opuestos y rompe la simetría, y usa un dominio más alto (`Ly = 4π`). Con `Ly = 2π` también se fusionan, pero más tarde.
+
+### Dos cizalladuras
+
+El caso `chorro` usa dos capas opuestas separadas una distancia `h_capas`:
+
+$$
+U(y) = U_0\left[\tanh\frac{y+h/2}{\delta} - \tanh\frac{y-h/2}{\delta} - 1\right]
+$$
+
+Este perfil es periódico en $y$ y su vorticidad media es cero. El de una sola capa no lo es: al descartar el modo medio de $\omega$, el método le suma un flujo lineal de fondo.
+
+Se usa ν=4e-4 porque con ν=1e-4 los filamentos quedan más delgados que la malla y aparece ruido numérico.
+
+### Parámetros
+
+Los parámetros principales de cada caso son:
 
 - Resolución espacial (`Nx`, `Ny`)
 - Paso temporal (`dt`)
@@ -97,6 +125,9 @@ Los parámetros principales que pueden modificarse son:
 - Espesor de la capa de mezcla (`δ`)
 - Amplitud de la perturbación inicial (`ε`)
 - Número de vórtices (`n_vortices`)
+- Amplitud y fase del subarmónico (`ε_sub`, `φ_sub`)
+- Tamaño del dominio (`Lx`, `Ly`)
+- Separación y desfase de la segunda capa (`h_capas`, `φ_capa2`)
 
 ---
 
